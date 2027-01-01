@@ -6,17 +6,17 @@
 ![Python 3.11 and newer](https://img.shields.io/badge/python-3.11%2B-3776ab)
 [![Apache 2.0 license](https://img.shields.io/badge/license-Apache--2.0-7555b2)](https://github.com/RanbeerReddy/ALIBI/blob/main/LICENSE)
 
-A fulfillment agent checked two warehouses. One timed out. The agent caught the exception, routed the order to manual review and exited with code `0`. ALIBI shows the missing stock check alongside the successful exit.
+ALIBI is a local debugger for Python agents. Install it in your project's environment, run your usual command through `alibi run`, and inspect the result in the terminal or a local browser.
 
 ![ALIBI call tree showing the east and west warehouses working in parallel, a failed stock lookup and a successful fallback](https://raw.githubusercontent.com/RanbeerReddy/ALIBI/main/docs/images/warehouse.png)
 
-This is a recorded [LangGraph run](https://github.com/RanbeerReddy/ALIBI/blob/main/examples/warehouse.py). You can reproduce it offline. The recorder and dashboard run locally with Python 3.11+ and the standard library. No account, API key, Node installation or tracing service required.
+*Example trace from the [offline LangGraph demo](https://github.com/RanbeerReddy/ALIBI/blob/main/examples/warehouse.py).* One of two inventory checks timed out. The agent caught the error and exited with code `0`. ALIBI shows both the failed tool call and the successful exit.
 
 [Quickstart](#quickstart) · [LangGraph](#reproduce-the-warehouse-timeout) · [OpenAI](#run-an-openai-tool-calling-agent) · [Your own agents](#trace-your-own-functions) · [CI](#catch-silent-failures-in-ci) · [Privacy](#what-gets-recorded)
 
 ## Quickstart
 
-Activate the same virtual environment you use for your agents. Install the current GitHub version with Git and pip.
+Use Python 3.11 or newer. Activate the same virtual environment you use for your agents. The CLI and dashboard use only the standard library.
 
 ```bash
 python -m pip install "git+https://github.com/RanbeerReddy/ALIBI.git"
@@ -24,22 +24,26 @@ python -m pip install "git+https://github.com/RanbeerReddy/ALIBI.git"
 
 For a Git-free install, download the [source ZIP](https://github.com/RanbeerReddy/ALIBI/archive/refs/heads/main.zip) and run `python -m pip install ALIBI-main.zip` in the download folder. The PyPI command will be `python -m pip install alibi-forensics` once the first release is published.
 
+### From your project's terminal
+
+Run `alibi init` once in your project's root. Replace `main.py` with your agent's entry point.
+
 ```bash
 alibi init
-alibi ui
-alibi example
-```
-
-Keep the browser open while the included inventory agents run. Click **First failure** to jump to the timeout. Press **→** to step through the recovery, or drag the timeline back and press Play. Replay reads the recording and never repeats a tool call, sends a prompt or undoes a side effect.
-
-### Already have an agent?
-
-```bash
 alibi doctor
-alibi run --open -- python main.py
+alibi run --no-ui -- python main.py
+alibi investigate last
 ```
 
-Replace `main.py` with your entry point. Modules and arguments work too, for example `alibi run --open -- python -m myapp --order 42`. The command runs your actual application with its usual permissions and costs. Use **Follow latest** to watch successive runs.
+`alibi runs` lists recorded runs. `alibi replay last` opens the saved timeline in a local browser. To watch live, use `alibi run --open -- python main.py` **instead of** the headless command above. Each `alibi run` starts your app with its usual permissions and costs.
+
+Modules and arguments work too, for example `alibi run --open -- python -m myapp --order 42`. ALIBI records calls made through the wrapper. Installing it or running `init` alone does not monitor other processes.
+
+### Try a sample without API keys
+
+Run `alibi ui` followed by `alibi example`. The included inventory agents intentionally trigger a timeout. Click **First failure** and press **→** to step through the recovery. You can skip this example entirely when using your own app. Replay reads saved events and never repeats calls or undoes side effects.
+
+### Automatic integrations
 
 | Your code | What ALIBI records automatically |
 | --- | --- |
