@@ -24,6 +24,7 @@ def check():
             run("example")
             url = urlsplit(run("ui", "--no-open"))
             assert url.hostname == "127.0.0.1"
+            assert run("replay", "--no-open", "last") == url.geturl() + "#run/1"
             for path in (
                 "/",
                 "/live.js",

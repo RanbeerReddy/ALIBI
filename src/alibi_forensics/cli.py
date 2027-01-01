@@ -65,6 +65,8 @@ def parser():
     ]:
         p = sub.add_parser(cmd, help=help_text)
         p.add_argument("run", nargs="?", default="last")
+        if cmd == "replay":
+            p.add_argument("--no-open", action="store_true", help="Only print the local replay URL")
         if cmd == "investigate":
             p.add_argument(
                 "--json", action="store_true", help="Print a metadata-only diagnosis as JSON"
@@ -282,7 +284,8 @@ def dispatch(args):
             store.run_info(db, run)
             url = f"{server.ensure(root)}/#run/{run}"
             print(url)
-            webbrowser.open(url)
+            if not args.no_open:
+                webbrowser.open(url)
 
 
 def main():
