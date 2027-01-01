@@ -37,6 +37,18 @@ class Project(unittest.TestCase):
         raw = (self.root / "trace.json").read_text(encoding="utf-8")
         return output, json.loads(raw)["events"]
 
+    def test_no_capture_overrides_project(self):
+        (self.root / "alibi.toml").write_text("capture = true", encoding="utf-8")
+        output, events = self.script(
+            """
+from alibi_forensics import event
+event("context", content="for-this-run-only")
+""",
+            "--no-capture",
+        )
+        self.assertIn("metadata only", output)
+        self.assertNotIn("for-this-run-only", json.dumps(events))
+
     def test_async_parentage_fallback_and_privacy(self):
         output, events = self.script("""
 import asyncio,sys

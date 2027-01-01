@@ -25,7 +25,9 @@ def parser():
     sub.add_parser("doctor", help="Check optional framework support in this environment")
     run = sub.add_parser("run", help="Record a script, module or command")
     run.add_argument(
-        "--capture", action="store_true", help="Include bounded inputs, outputs and error messages"
+        "--capture",
+        action=argparse.BooleanOptionalAction,
+        help="Override the project setting for input, output and error message capture",
     )
     run.add_argument("--name", help="Label for this run")
     run.add_argument("--no-ui", action="store_true", help="Record without a local server")
@@ -77,7 +79,7 @@ def launch(root, args):
         # Use the environment that installed the CLI for a bare python command.
         python = sys.executable if command[0] == Path(command[0]).name else command[0]
         command = [python, "-m", "alibi_forensics.runner", *target]
-    capture = args.capture or cfg["capture"]
+    capture = cfg["capture"] if args.capture is None else args.capture
     url = None if args.no_ui else server.ensure(root)
     with closing(store.connect(root)) as db:
         run, started = store.start(db, args.name or name, capture)
