@@ -20,8 +20,14 @@ def check():
 
         assert run("--version") == "alibi " + version("alibi-forensics")
         run("init")
+        assert "metadata only" in run("doctor")
+        assert json.loads(run("runs", "--json")) == []
         try:
             run("example")
+            report = json.loads(run("investigate", "--json"))
+            assert report["first_failure"]["error"] == "TimeoutError"
+            assert report["exit_code"] == 0
+            assert json.loads(run("runs", "--errors", "--json"))[0]["id"] == 1
             url = urlsplit(run("ui", "--no-open"))
             assert url.hostname == "127.0.0.1"
             assert run("replay", "--no-open", "last") == url.geturl() + "#run/1"
@@ -47,6 +53,11 @@ def check():
                             e["data"].get("error") == "TimeoutError" for e in trace["events"]
                         )
             print(run("investigate", "last"))
+            run("export", "--metadata-only", "-o", "incident.json")
+            run("import", "incident.json")
+            imported = json.loads(run("investigate", "--json"))
+            assert imported["id"] == 2
+            assert imported["first_failure"] == report["first_failure"]
         finally:
             run("stop")
 
