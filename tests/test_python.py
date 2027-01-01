@@ -61,6 +61,28 @@ class Project(unittest.TestCase):
             self.cli("replay", value, code=1)
         self.assertFalse((self.root / ".alibi" / "server.json").exists())
 
+    def test_broken_error_formatter_preserves_trace(self):
+        _, events = self.script(
+            """
+from alibi_forensics import tool
+class BrokenError(Exception):
+    def __str__(self):
+        raise RuntimeError("bad formatter")
+@tool
+def fetch():
+    raise BrokenError()
+try:
+    fetch()
+except BrokenError:
+    pass
+""",
+            "--capture",
+        )
+        failure = next(e["data"] for e in events if e["kind"] == "error")
+        self.assertEqual(failure["error"], "BrokenError")
+        self.assertEqual(failure["frames"][-1]["function"], "fetch")
+        self.assertEqual(failure["message"], "[message unavailable]")
+
     def test_metadata_export_preserves_original(self):
         self.script(
             """

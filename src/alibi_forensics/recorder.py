@@ -80,7 +80,10 @@ class Writer:
             if error is not None:
                 data.update(error=type(error).__name__, frames=location(error))
                 if self.capture:
-                    data["message"] = clean(str(error))
+                    try:
+                        data["message"] = clean(str(error))
+                    except Exception:  # noqa: BLE001 - user-defined exception formatters can fail
+                        data["message"] = "[message unavailable]"
             if self.capture and content is not None:
                 data["value"] = clean(content)
             raw = json.dumps(data, ensure_ascii=True, allow_nan=False)
