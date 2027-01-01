@@ -1,58 +1,54 @@
-# ALIBI
-
-**Watch Python agents run. Rewind to the first failed tool call. See what the agent did next.**
+# ALIBI · Local debugger for Python AI agents
 
 [![Tests](https://github.com/RanbeerReddy/ALIBI/actions/workflows/ci.yml/badge.svg)](https://github.com/RanbeerReddy/ALIBI/actions/workflows/ci.yml)
 [![PyPI version](https://img.shields.io/pypi/v/alibi-forensics)](https://pypi.org/project/alibi-forensics/)
 ![Python 3.11 and newer](https://img.shields.io/badge/python-3.11%2B-3776ab)
 [![Apache 2.0 license](https://img.shields.io/badge/license-Apache--2.0-7555b2)](https://github.com/RanbeerReddy/ALIBI/blob/main/LICENSE)
 
-ALIBI is a local debugger for Python agents. Install it in your project's environment, run your usual command through `alibi run`, and inspect the result in the terminal or a local browser.
+**Your agent exited with code 0. Which tool failed?** ALIBI records tool calls, model requests and exceptions as your agent runs. Rewind to the first error and follow the fallback, even when the agent caught the exception.
 
-![ALIBI call tree showing the east and west warehouses working in parallel, a failed stock lookup and a successful fallback](https://raw.githubusercontent.com/RanbeerReddy/ALIBI/main/docs/images/warehouse.png)
+```bash
+pip install alibi-forensics
+alibi init
+alibi example --no-ui
+alibi investigate last
+```
 
-*Example trace from the [offline LangGraph demo](https://github.com/RanbeerReddy/ALIBI/blob/main/examples/warehouse.py).* One of two inventory checks timed out. The agent caught the error and exited with code `0`. ALIBI shows both the failed tool call and the successful exit.
+The sample runs offline with Python 3.11+. Look for `TimeoutError` alongside `Exit 0`. Run `alibi replay last` to inspect it in your browser.
 
-[Quickstart](#quickstart) · [LangGraph](#reproduce-the-warehouse-timeout) · [OpenAI](#run-an-openai-tool-calling-agent) · [Your own agents](#trace-your-own-functions) · [CI](#catch-silent-failures-in-ci) · [Privacy](#what-gets-recorded)
+[![ALIBI replay showing parallel LangGraph tools, a caught timeout, and the fallback to manual review](https://raw.githubusercontent.com/RanbeerReddy/ALIBI/main/docs/images/replay.gif)](#reproduce-the-warehouse-timeout)
+
+*Recorded with the [LangGraph example](#reproduce-the-warehouse-timeout). [View a still screenshot](https://github.com/RanbeerReddy/ALIBI/blob/main/docs/images/warehouse.png).*
+
+[Use your own agent](#quickstart) · [OpenAI example](#run-an-openai-tool-calling-agent) · [Custom tools](#trace-your-own-functions) · [CI checks](#catch-silent-failures-in-ci) · [Privacy](#what-gets-recorded) · [Releases](https://github.com/RanbeerReddy/ALIBI/releases)
 
 ## Quickstart
 
-Use Python 3.11 or newer. Activate the same virtual environment you use for your agents. The CLI and dashboard use only the standard library.
+Activate your project's Python environment and install `alibi-forensics` there. ALIBI has no runtime dependencies. It stores recordings locally in `.alibi/` and leaves prompts, tool arguments and outputs out of the recording by default.
 
-```bash
-python -m pip install alibi-forensics
-alibi --version
-```
+### Watch your own agent
 
-The distribution is [`alibi-forensics`](https://pypi.org/project/alibi-forensics/), the terminal command is `alibi`, and Python imports use `alibi_forensics`. You can also download a wheel from [GitHub Releases](https://github.com/RanbeerReddy/ALIBI/releases).
-
-### From your project's terminal
-
-Run `alibi init` once in your project's root. Replace `main.py` with your agent's entry point.
+Run `alibi init` once from the project root. Replace `main.py` with the entry point you normally run.
 
 ```bash
 alibi init
 alibi doctor
-alibi run --no-ui -- python main.py
-alibi investigate last
+alibi run --open -- python main.py
 ```
 
-`alibi runs` lists recorded runs. `alibi replay last` opens the saved timeline in a local browser. To watch live, use `alibi run --open -- python main.py` **instead of** the headless command above. Each `alibi run` starts your app with its usual permissions and costs.
+Select **First failure** to jump to an exception. Step through events with the arrow keys or drag the timeline. Replay reads saved events. It never repeats model calls, runs tools again or undoes side effects.
 
-Modules and arguments work too, for example `alibi run --open -- python -m myapp --order 42`. ALIBI records calls made through the wrapper. Installing it or running `init` alone does not monitor other processes.
+### Stay in the terminal
 
-### Try a sample without API keys
+For a headless run, use the command below in place of the live command. Each `alibi run` executes your app with its usual permissions and costs.
 
 ```bash
-alibi example --no-ui
-alibi investigate last
-alibi example --no-ui --healthy
+alibi run --no-ui -- python main.py
 alibi runs --errors
+alibi investigate last
 ```
 
-Both programs finish successfully. Only the first appears in the filtered history because it recovered from an exception.
-
-Run `alibi ui` followed by `alibi example`. The included inventory agents intentionally trigger a timeout. Click **First failure** and press **→** to step through the recovery. You can skip this example entirely when using your own app. Replay reads saved events and never repeats calls or undoes side effects.
+Python modules and arguments work too, for example `alibi run --open -- python -m myapp --order 42`. Installing the package or running `init` alone does not monitor other processes.
 
 ### Automatic integrations
 
@@ -180,6 +176,8 @@ integrations = ["openai", "anthropic", "langchain"]
 - **Local access** uses a loopback HTTP server. Other processes on the machine can read the traces. Use a trusted computer and keep sensitive recordings out of synced folders.
 
 ## Contributing
+
+[Report a bug](https://github.com/RanbeerReddy/ALIBI/issues/new?template=bug.yml) · [Request a framework integration](https://github.com/RanbeerReddy/ALIBI/issues/new?template=integration.yml)
 
 See the [contributor guide](https://github.com/RanbeerReddy/ALIBI/blob/main/CONTRIBUTING.md) for setup and tests. The optional [Blood refund simulator](https://github.com/RanbeerReddy/ALIBI/blob/main/docs/simulator.md) is a separate offline exercise available with `alibi demo`.
 
