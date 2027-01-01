@@ -51,6 +51,7 @@ def parser():
     example.add_argument("--no-ui", action="store_true", help="Run entirely in the terminal")
     example.add_argument("--healthy", action="store_true", help="Let both inventory checks succeed")
     history = sub.add_parser("runs", help="List recent runs")
+    history.add_argument("--json", action="store_true", help="Print run metadata as JSON")
     history.add_argument(
         "--errors", action="store_true", help="Only nonzero exits or recorded exceptions"
     )
@@ -64,6 +65,10 @@ def parser():
     ]:
         p = sub.add_parser(cmd, help=help_text)
         p.add_argument("run", nargs="?", default="last")
+        if cmd == "investigate":
+            p.add_argument(
+                "--json", action="store_true", help="Print a metadata-only diagnosis as JSON"
+            )
         if cmd == "export":
             p.add_argument("-o", "--output", type=Path)
     sub.add_parser("import", help="Load an exported Python trace").add_argument("file", type=Path)
@@ -121,12 +126,33 @@ def launch(root, args):
         return code if code >= 0 else 128 - code
 
 
-def summary(db, run):
+def summary(db, run, *, as_json=False):
     code, calls, errors, first = store.diagnose(db, run)
+    info = json.loads(first["data"]) if first else {}
+    if as_json:
+        failure = None
+        if first:
+            failure = {
+                "at_us": first["at"],
+                "name": first["name"],
+                "error": info.get("error"),
+                "frames": info.get("frames", []),
+            }
+        print(
+            json.dumps(
+                {
+                    "id": run,
+                    "exit_code": code,
+                    "calls": calls,
+                    "errors": errors,
+                    "first_failure": failure,
+                }
+            )
+        )
+        return errors
     status = "Running" if code is None else f"Exit {code}"
     print(f"{status}   {calls} calls   {errors} error events")
     if first:
-        info = json.loads(first["data"])
         print(
             f"First failure at {first['at'] / 1e6:.3f}s   {first['name'] or '?'}   {info.get('error', 'Error')}"
         )
@@ -201,6 +227,9 @@ def dispatch(args):
             if not 1 <= args.limit <= 10000:
                 raise ValueError("Use a limit between 1 and 10000")
             runs = store.recent(db, args.limit, errors=args.errors)
+            if args.json:
+                print(json.dumps(runs))
+                return
             if not runs:
                 if args.errors:
                     print("No matching runs.")
@@ -219,7 +248,7 @@ def dispatch(args):
         else:
             run = int(args.run)
         if cmd == "investigate":
-            summary(db, run)
+            summary(db, run, as_json=args.json)
             return
         data = store.read(db, run)
         if cmd == "export":

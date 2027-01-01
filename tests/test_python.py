@@ -50,6 +50,17 @@ class Project(unittest.TestCase):
         self.assertIn("payloads enabled", output)
         self.assertFalse((self.root / ".alibi").exists())
 
+    def test_json_reports_omit_exception_messages(self):
+        self.assertEqual(json.loads(self.cli("runs", "--json")), [])
+        self.script('raise ValueError("private context")', "--capture", code=1)
+        runs = json.loads(self.cli("runs", "--errors", "--json"))
+        self.assertEqual(runs[0]["code"], 1)
+        raw = self.cli("investigate", "--json")
+        self.assertNotIn("private context", raw)
+        report = json.loads(raw)
+        self.assertEqual(report["first_failure"]["error"], "ValueError")
+        self.assertEqual(report["id"], runs[0]["id"])
+
     def test_filter_history_includes_recovered_errors(self):
         self.script(
             """
