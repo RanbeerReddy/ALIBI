@@ -41,6 +41,15 @@ class Project(unittest.TestCase):
         self.cli("run", "--open", "--no-ui", "--", "python", "not-run.py", code=2)
         self.cli("runs", code=1)
 
+    def test_doctor_finds_parent_config(self):
+        (self.root / "alibi.toml").write_text("capture = true", encoding="utf-8")
+        self.root = self.root / "src"
+        self.root.mkdir()
+        output = self.cli("doctor")
+        self.assertIn(str(self.root.parent / "alibi.toml"), output)
+        self.assertIn("payloads enabled", output)
+        self.assertFalse((self.root / ".alibi").exists())
+
     def test_no_capture_overrides_project(self):
         (self.root / "alibi.toml").write_text("capture = true", encoding="utf-8")
         output, events = self.script(

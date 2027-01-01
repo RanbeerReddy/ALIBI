@@ -137,12 +137,16 @@ def dispatch(args):
     cmd = args.cmd
     root = Path.cwd() if cmd == "init" else store.project()
     if cmd == "doctor":
+        cfg = store.settings(root)
+        path = root / "alibi.toml"
         print(f"Python   {sys.executable}\nProject  {root}")
+        print("Config  ", path if path.is_file() else "defaults (run alibi init to save)")
+        print("Capture ", "payloads enabled" if cfg["capture"] else "metadata only")
         for dependency in ("openai", "anthropic", "langchain_core", "langgraph"):
             print(
                 f"  {dependency:20} {'installed' if find_spec(dependency) else 'optional, missing'}"
             )
-        print("Enabled integrations:", ", ".join(store.settings(root)["integrations"]) or "none")
+        print("Enabled integrations:", ", ".join(cfg["integrations"]) or "none")
         return
     if cmd == "stop":
         print("Stopped." if server.dashboard(root, stop=True) else "No running dashboard.")
