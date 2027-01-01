@@ -30,13 +30,14 @@ def parser():
         help="Override the project setting for input, output and error message capture",
     )
     run.add_argument("--name", help="Label for this run")
-    run.add_argument("--no-ui", action="store_true", help="Record without a local server")
+    display = run.add_mutually_exclusive_group()
+    display.add_argument("--no-ui", action="store_true", help="Record without a local server")
     run.add_argument(
         "--fail-on-error",
         action="store_true",
         help="Return 1 if a recorded call failed but the command succeeded",
     )
-    run.add_argument("--open", action="store_true", help="Open the live view in a browser")
+    display.add_argument("--open", action="store_true", help="Open the live view in a browser")
     run.add_argument(
         "--no-auto", action="store_true", help="Disable automatic framework integrations"
     )

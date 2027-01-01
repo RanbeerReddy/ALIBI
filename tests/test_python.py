@@ -37,6 +37,10 @@ class Project(unittest.TestCase):
         raw = (self.root / "trace.json").read_text(encoding="utf-8")
         return output, json.loads(raw)["events"]
 
+    def test_conflicting_display_flags_do_not_execute(self):
+        self.cli("run", "--open", "--no-ui", "--", "python", "not-run.py", code=2)
+        self.cli("runs", code=1)
+
     def test_no_capture_overrides_project(self):
         (self.root / "alibi.toml").write_text("capture = true", encoding="utf-8")
         output, events = self.script(
