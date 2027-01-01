@@ -84,8 +84,13 @@ def finish(db, run, code):
     db.execute("UPDATE runs SET ended=?,code=? WHERE id=?", (now(), code, run))
 
 
-def recent(db, limit=100):
-    return [dict(r) for r in db.execute("SELECT * FROM runs ORDER BY id DESC LIMIT ?", (limit,))]
+def recent(db, limit=100, *, errors=False):
+    query = "SELECT * FROM runs"
+    if errors:
+        query += """ WHERE code != 0 OR EXISTS (
+            SELECT 1 FROM events WHERE run=runs.id AND kind='error'
+        )"""
+    return [dict(r) for r in db.execute(query + " ORDER BY id DESC LIMIT ?", (limit,))]
 
 
 def diagnose(db, run):

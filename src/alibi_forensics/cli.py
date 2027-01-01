@@ -50,7 +50,13 @@ def parser():
     example = sub.add_parser("example", help="Run the included offline Python agents")
     example.add_argument("--no-ui", action="store_true", help="Run entirely in the terminal")
     example.add_argument("--healthy", action="store_true", help="Let both inventory checks succeed")
-    sub.add_parser("runs", help="List recent runs")
+    history = sub.add_parser("runs", help="List recent runs")
+    history.add_argument(
+        "--errors", action="store_true", help="Only nonzero exits or recorded exceptions"
+    )
+    history.add_argument(
+        "--limit", type=int, default=100, help="Maximum number of results (default 100)"
+    )
     for cmd, help_text in [
         ("replay", "Open a recorded timeline"),
         ("investigate", "Find the first observed failure"),
@@ -191,16 +197,27 @@ def dispatch(args):
         if cmd == "import":
             print(f"Imported run #{store.import_trace(db, args.file)}")
             return
-        runs = store.recent(db)
-        if not runs:
-            raise ValueError("No traces yet. Try alibi example.")
         if cmd == "runs":
+            if not 1 <= args.limit <= 10000:
+                raise ValueError("Use a limit between 1 and 10000")
+            runs = store.recent(db, args.limit, errors=args.errors)
+            if not runs:
+                if args.errors:
+                    print("No matching runs.")
+                    return
+                raise ValueError("No traces yet. Try alibi example.")
             for r in runs:
                 code = r["code"]
                 state = "running" if code is None else f"exit {code}"
                 print(f"#{r['id']:<5} {state:12} {r['name']}")
             return
-        run = runs[0]["id"] if args.run == "last" else int(args.run)
+        if args.run == "last":
+            runs = store.recent(db, limit=1)
+            if not runs:
+                raise ValueError("No traces yet. Try alibi example.")
+            run = runs[0]["id"]
+        else:
+            run = int(args.run)
         if cmd == "investigate":
             summary(db, run)
             return

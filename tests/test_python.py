@@ -50,6 +50,27 @@ class Project(unittest.TestCase):
         self.assertIn("payloads enabled", output)
         self.assertFalse((self.root / ".alibi").exists())
 
+    def test_filter_history_includes_recovered_errors(self):
+        self.script(
+            """
+from alibi_forensics import tool
+@tool
+def fetch():
+    raise TimeoutError()
+try:
+    fetch()
+except TimeoutError:
+    pass
+""",
+            "--name",
+            "recovered",
+        )
+        (self.root / "entry.py").write_text("pass", encoding="utf-8")
+        self.cli("run", "--no-ui", "--", "entry.py")
+        self.assertNotIn("recovered", self.cli("runs", "--limit", "1"))
+        self.assertIn("recovered", self.cli("runs", "--errors", "--limit", "1"))
+        self.cli("runs", "--limit", "0", code=1)
+
     def test_healthy_example_is_headless(self):
         output = self.cli("example", "--healthy", "--no-ui")
         self.assertIn("Ready to ship", output)
