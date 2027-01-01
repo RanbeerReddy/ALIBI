@@ -50,6 +50,25 @@ class Project(unittest.TestCase):
         self.assertIn("payloads enabled", output)
         self.assertFalse((self.root / ".alibi").exists())
 
+    def test_metadata_export_preserves_original(self):
+        self.script(
+            """
+from alibi_forensics import event
+event("annotation", detail="private detail")
+raise ValueError("private message")
+""",
+            "--capture",
+            code=1,
+        )
+        self.cli("export", "--metadata-only", "-o", "share.json")
+        raw = (self.root / "share.json").read_text(encoding="utf-8")
+        self.assertNotIn("private", raw)
+        self.assertIn("ValueError", raw)
+        self.assertEqual(json.loads(raw)["run"]["capture"], 0)
+        self.cli("export", "-o", "original.json")
+        self.assertIn("private detail", (self.root / "original.json").read_text())
+        self.cli("import", "share.json")
+
     def test_json_reports_omit_exception_messages(self):
         self.assertEqual(json.loads(self.cli("runs", "--json")), [])
         self.script('raise ValueError("private context")', "--capture", code=1)

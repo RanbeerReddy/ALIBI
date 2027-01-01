@@ -70,6 +70,11 @@ def parser():
                 "--json", action="store_true", help="Print a metadata-only diagnosis as JSON"
             )
         if cmd == "export":
+            p.add_argument(
+                "--metadata-only",
+                action="store_true",
+                help="Omit payloads and exception messages from this copy",
+            )
             p.add_argument("-o", "--output", type=Path)
     sub.add_parser("import", help="Load an exported Python trace").add_argument("file", type=Path)
     return cli
@@ -254,6 +259,11 @@ def dispatch(args):
         if cmd == "export":
             if data["run"]["code"] is None:
                 raise ValueError("Wait until the run ends before exporting.")
+            if args.metadata_only:
+                data["run"]["capture"] = 0
+                for event in data["events"]:
+                    event["data"].pop("value", None)
+                    event["data"].pop("message", None)
             path = args.output or Path(f"alibi-{run}.json")
             with path.open("x", encoding="utf-8") as f:
                 json.dump({"format": "alibi-python/1", **data}, f, indent=2)
