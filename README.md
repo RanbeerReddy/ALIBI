@@ -3,6 +3,7 @@
 **Watch Python agents run. Rewind to the first failed tool call. See what the agent did next.**
 
 [![Tests](https://github.com/RanbeerReddy/ALIBI/actions/workflows/ci.yml/badge.svg)](https://github.com/RanbeerReddy/ALIBI/actions/workflows/ci.yml)
+[![PyPI version](https://img.shields.io/pypi/v/alibi-forensics)](https://pypi.org/project/alibi-forensics/)
 ![Python 3.11 and newer](https://img.shields.io/badge/python-3.11%2B-3776ab)
 [![Apache 2.0 license](https://img.shields.io/badge/license-Apache--2.0-7555b2)](https://github.com/RanbeerReddy/ALIBI/blob/main/LICENSE)
 
@@ -19,10 +20,11 @@ ALIBI is a local debugger for Python agents. Install it in your project's enviro
 Use Python 3.11 or newer. Activate the same virtual environment you use for your agents. The CLI and dashboard use only the standard library.
 
 ```bash
-python -m pip install "git+https://github.com/RanbeerReddy/ALIBI.git"
+python -m pip install alibi-forensics
+alibi --version
 ```
 
-For a Git-free install, download the [source ZIP](https://github.com/RanbeerReddy/ALIBI/archive/refs/heads/main.zip) and run `python -m pip install ALIBI-main.zip` in the download folder. The PyPI command will be `python -m pip install alibi-forensics` once the first release is published.
+The distribution is [`alibi-forensics`](https://pypi.org/project/alibi-forensics/), the terminal command is `alibi`, and Python imports use `alibi_forensics`. You can also download a wheel from [GitHub Releases](https://github.com/RanbeerReddy/ALIBI/releases).
 
 ### From your project's terminal
 
@@ -40,6 +42,15 @@ alibi investigate last
 Modules and arguments work too, for example `alibi run --open -- python -m myapp --order 42`. ALIBI records calls made through the wrapper. Installing it or running `init` alone does not monitor other processes.
 
 ### Try a sample without API keys
+
+```bash
+alibi example --no-ui
+alibi investigate last
+alibi example --no-ui --healthy
+alibi runs --errors
+```
+
+Both programs finish successfully. Only the first appears in the filtered history because it recovered from an exception.
 
 Run `alibi ui` followed by `alibi example`. The included inventory agents intentionally trigger a timeout. Click **First failure** and press **→** to step through the recovery. You can skip this example entirely when using your own app. Replay reads saved events and never repeats calls or undoes side effects.
 
