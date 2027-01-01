@@ -56,6 +56,11 @@ class Project(unittest.TestCase):
         self.assertEqual(len(output.splitlines()), 1)
         self.assertNotIn("\x1b", output)
 
+    def test_invalid_replay_does_not_start_a_dashboard(self):
+        for value in ("0", "-2", "12", "latest", str(2**64)):
+            self.cli("replay", value, code=1)
+        self.assertFalse((self.root / ".alibi" / "server.json").exists())
+
     def test_metadata_export_preserves_original(self):
         self.script(
             """

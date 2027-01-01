@@ -114,15 +114,20 @@ def diagnose(db, run):
     return result["code"], calls, errors, first
 
 
-def read(db, run, after=0):
+def run_info(db, run):
     row = db.execute("SELECT * FROM runs WHERE id=?", (run,)).fetchone()
     if not row:
         raise ValueError(f"No run {run}")
+    return dict(row)
+
+
+def read(db, run, after=0):
+    info = run_info(db, run)
     rows = db.execute(
         "SELECT seq,at,kind,span,parent,role,name,data FROM events WHERE run=? AND seq>? ORDER BY seq",
         (run, after),
     )
-    return {"run": dict(row), "events": [dict(r) | {"data": json.loads(r["data"])} for r in rows]}
+    return {"run": info, "events": [dict(r) | {"data": json.loads(r["data"])} for r in rows]}
 
 
 def valid_event(event):

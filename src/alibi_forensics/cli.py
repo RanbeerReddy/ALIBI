@@ -259,12 +259,14 @@ def dispatch(args):
                 raise ValueError("No traces yet. Try alibi example.")
             run = runs[0]["id"]
         else:
+            if not args.run.isdecimal() or not 0 < int(args.run) < 2**63:
+                raise ValueError("Expected a positive run ID or 'last'")
             run = int(args.run)
         if cmd == "investigate":
             summary(db, run, as_json=args.json)
             return
-        data = store.read(db, run)
         if cmd == "export":
+            data = store.read(db, run)
             if data["run"]["code"] is None:
                 raise ValueError("Wait until the run ends before exporting.")
             if args.metadata_only:
@@ -277,6 +279,7 @@ def dispatch(args):
                 json.dump({"format": "alibi-python/1", **data}, f, indent=2)
             print(f"Saved {path}. Review before sharing.")
         elif cmd == "replay":
+            store.run_info(db, run)
             url = f"{server.ensure(root)}/#run/{run}"
             print(url)
             webbrowser.open(url)
