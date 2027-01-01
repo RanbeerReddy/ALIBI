@@ -2,6 +2,16 @@
 
 Issues are most useful when they include a small, reproducible Python script, the operating system, Python and package versions, plus the expected and observed behavior. Use fictional inputs. Remove local paths and credentials from terminal logs, screenshots and traces.
 
+## A first contribution
+
+Reproduce a bug with `alibi example --no-ui` or a short offline script. Turn the behavior into a failing test before changing the recorder. The [open issues](https://github.com/RanbeerReddy/ALIBI/issues) are a good place to check for similar work.
+
+| If you want to improve | Start here | Verify with |
+| --- | --- | --- |
+| CLI commands and error messages | `src/alibi_forensics/cli.py` | `tests/test_python.py` |
+| Provider or framework support | `src/alibi_forensics/integrations.py` | `tests/test_examples.py` |
+| Trace playback and keyboard navigation | `src/alibi_forensics/ui/` | `alibi ui` and `alibi example` |
+
 ## Run from source
 
 Use Python 3.11 or newer in a virtual environment.

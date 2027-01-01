@@ -1,0 +1,24 @@
+name: Request an integration
+description: Suggest a Python framework, provider or tool for ALIBI to trace.
+title: "[Integration] "
+body:
+  - type: input
+    id: package
+    attributes:
+      label: Package and version
+      description: Include a link to the project or its official Python documentation.
+    validations:
+      required: true
+  - type: textarea
+    id: workflow
+    attributes:
+      label: What should appear on the timeline?
+      description: Describe the call, what ALIBI records today and what evidence would help you debug it.
+    validations:
+      required: true
+  - type: textarea
+    id: sample
+    attributes:
+      label: Minimal example
+      description: If possible, share a small script with synthetic data that does not require an API key. Never post private prompts or credentials.
+      render: python
