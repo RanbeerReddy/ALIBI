@@ -15,12 +15,14 @@
 
 A pending publisher does not reserve a project name. The first successful upload creates the project. For an existing project, configure the publisher under that project's publishing settings. No upload token belongs in the repository. See [PyPI's setup guide](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/).
 
-## Each release
+## Publish one version to PyPI and GitHub
 
-1. Check that the version in `pyproject.toml` matches `alibi --version` and is unused on PyPI. Ensure the README's installation section is accurate for the release.
-2. Wait for CI on the release commit. Review the GitHub artifact containing the wheel and source archive.
-3. Create and publish a [GitHub release](https://github.com/RanbeerReddy/ALIBI/releases/new) from the tested commit with tag `v` followed by the version, for example `v0.2.0`. Publishing the release triggers the PyPI workflow. Pushing a branch or tag alone does not upload packages.
-4. Approve the deployment if required. The workflow tests the tag, builds distributions, checks the filenames and publishes the tested artifacts using short-lived GitHub credentials. To retry a failed setup, run **Publish to PyPI** manually against the same tag after checking whether any files reached PyPI.
-5. In a clean environment, verify `python -m pip install --no-cache-dir alibi-forensics==0.2.0` with the released version, then run `python tests/check_wheel.py`. Check the [project page](https://pypi.org/project/alibi-forensics/) and both README screenshots.
+1. Set matching versions in `pyproject.toml` and `alibi --version`. Check that the version is unused on both services. Add `docs/releases/vX.Y.Z.md` with the installation command, highlights and any migration notes.
+2. Push the reviewed commits to `main` and wait for [CI](https://github.com/RanbeerReddy/ALIBI/actions/workflows/ci.yml). Confirm you are on the tested commit.
+3. Push a version tag **only when ready for public distribution**. For version 0.2.0, use `git tag -a v0.2.0 -m "ALIBI 0.2.0"` followed by `git push origin v0.2.0`. A branch push alone only runs CI.
+4. Watch [Release ALIBI](https://github.com/RanbeerReddy/ALIBI/actions/workflows/publish.yml). The workflow runs the tests again, checks that the version matches the tag, verifies the release notes and builds one pair of distributions. Approve the `pypi` environment if prompted. After PyPI accepts the upload, the workflow creates the GitHub release with the same wheel and source archive.
+5. In a fresh virtual environment, verify `python -m pip install --no-cache-dir alibi-forensics==0.2.0` using the published version. Run `python tests/check_wheel.py`. Compare the file hashes on [PyPI](https://pypi.org/project/alibi-forensics/) with the assets on [GitHub](https://github.com/RanbeerReddy/ALIBI/releases).
 
-If a published artifact is wrong, correct the source and release a new version. Never reuse an uploaded filename.
+## Recovery
+
+If publishing stops before any upload, fix the account or deployment issue and rerun failed jobs. If PyPI already accepted both files, retry just the GitHub release job using the original artifacts. For a partial upload, check filenames and hashes before taking action. Never move a published tag or replace an uploaded distribution. Release a new version for code changes.
