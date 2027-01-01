@@ -1,0 +1,5 @@
+Package {
+    name: "alibi"
+    caps: []
+    ffi: Ffi { symbols: ["advance", "explain"] }
+}

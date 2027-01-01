@@ -1,0 +1,36 @@
+const paths = {
+  map: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
+  history: '<path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l3 2"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  minus: '<path d="M5 12h14"/>',
+  download: '<path d="M4 15v4q0 1 1 1h14q1 0 1-1v-4M12 3v12m-5-5 5 5 5-5"/>',
+  upload: '<path d="M4 15v4q0 1 1 1h14q1 0 1-1v-4M12 15V3m-5 5 5-5 5 5"/>',
+  fork: '<circle cx="6" cy="5" r="2.5"/><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><path d="M6 8v8M18 8c0 8-12 1-12 8"/>',
+  play: '<path fill="currentColor" d="M6.5 4.5 19 12 6.5 19.5Z"/>',
+  pause: '<path stroke-width="4" d="M8 5v14M16 5v14"/>',
+  prev: '<path d="M5 5v14M18 5 8 12l10 7Z" fill="currentColor"/>',
+  next: '<path d="M19 5v14M6 5l10 7-10 7Z" fill="currentColor"/>',
+  restart: '<path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/>',
+  back: '<path d="m10 5-7 7 7 7M3 12h18"/>',
+  arrow: '<path d="M4 12h16m-7-7 7 7-7 7"/>',
+  fit: '<path d="M3 9V4h5m8 0h5v5m0 6v5h-5M8 20H3v-5"/>',
+  cpu: '<rect x="5" y="5" width="14" height="14" rx="3"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3M19 9h3m-3 6h3M9 9h6v6H9z"/>',
+  network: '<path d="m9 8 3 2 3-2m-3 7v-5m-4 7-2-1m12 0-2 1M6 11V8m12 3V8M9 5h6"/><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="12" cy="18" r="3"/>',
+  graph: '<rect x="9" y="2" width="6" height="6" rx="1.5"/><rect x="2" y="16" width="6" height="6" rx="1.5"/><rect x="16" y="16" width="6" height="6" rx="1.5"/><path d="M12 8v4m-7 4v-4h14v4"/>',
+  database: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/>',
+  search: '<circle cx="10" cy="10" r="7"/><path d="m15.5 15.5 5 5"/>',
+  log: '<path d="M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5"/>',
+  alert: '<path d="M10 4q2-3 4 0l8 14q1 2-2 2H4q-3 0-2-2Z"/><path d="M12 9v4m0 3v.1"/>',
+  check: '<path d="m5 12 4 4 10-10" stroke-width="2.5"/>',
+  cross: '<path d="M6 6l12 12M18 6 6 18"/>',
+  down: '<path d="m6 9 6 6 6-6"/>',
+  right: '<path d="m9 6 6 6-6 6"/>',
+  keys: '<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.1m3.9 0h.1m3.9 0h.1m3.9 0h.1M6 12h.1m3.9 0h.1m3.9 0h.1m3.9 0h.1M9 15h6"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/>',
+  pulse: '<path d="M2 12h5l3-8 4 16 3-8h5"/>',
+  shield: '<path d="m12 2 8 3v6q0 7-8 11-8-4-8-11V5Z"/><path d="m8 12 3 3 5-6"/>',
+  pin: '<path d="M5 21V3m0 1c5-4 9 4 15 0v10c-6 4-10-4-15 0"/>'
+}
+
+export const icon = (name, size = 16) =>
+  `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${paths[name]}</svg>`

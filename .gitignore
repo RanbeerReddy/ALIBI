@@ -1,0 +1,27 @@
+# Local Blood toolchain installed in this workspace
+.blood/
+target/
+*.exe
+*.dll
+*.pdb
+*.obj
+*.lib
+
+# Local traces and Python builds
+.alibi/
+.venv/
+dist/
+build/
+*.egg-info/
+__pycache__/
+*.py[cod]
+.ruff_cache/
+.pytest_cache/
+.env
+.env.*
+!.env.example
+.pypirc
+alibi-*.json
+
+# Unrelated local scratch project
+/playground/

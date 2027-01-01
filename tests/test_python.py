@@ -1,0 +1,157 @@
+"""Black-box CLI tests. No API keys, network or framework dependencies."""
+
+import json
+import os
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+
+class Project(unittest.TestCase):
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.cli("init")
+
+    def cli(self, *args, code=0):
+        env = dict(os.environ, PYTHONPATH=str(Path(__file__).resolve().parents[1] / "src"))
+        result = subprocess.run(
+            [sys.executable, "-m", "alibi_forensics", *args],
+            cwd=self.root,
+            env=env,
+            text=True,
+            capture_output=True,
+            timeout=30,
+        )
+        self.assertEqual(result.returncode, code, result.stdout + result.stderr)
+        return result.stdout
+
+    def script(self, body, *options, code=0):
+        (self.root / "entry.py").write_text(body, encoding="utf-8")
+        output = self.cli("run", "--no-ui", *options, "--", "python", "entry.py", "arg", code=code)
+        self.cli("export", "-o", "trace.json")
+        raw = (self.root / "trace.json").read_text(encoding="utf-8")
+        return output, json.loads(raw)["events"]
+
+    def test_async_parentage_fallback_and_privacy(self):
+        output, events = self.script("""
+import asyncio,sys
+from alibi_forensics import agent,tool,event
+@tool
+async def lookup(key):
+    await asyncio.sleep(0.005)
+    if key==2:raise LookupError("sensitive")
+    return "sensitive"
+
+@agent
+async def worker(key):
+    try:return await lookup(key)
+    except LookupError:event("fallback")
+
+async def main():
+    assert sys.argv[1:]==["arg"]
+    assert await asyncio.gather(worker(1),worker(2))==["sensitive",None]
+asyncio.run(main())
+""")
+        self.assertNotIn("sensitive", json.dumps(events))
+        self.assertIn("LookupError", output)
+        starts = {e["span"]: e for e in events if e["kind"] == "start"}
+        tools = [e for e in starts.values() if e["role"] == "tool"]
+        self.assertEqual(len({e["parent"] for e in tools}), 2)
+        self.assertTrue(all(starts[e["parent"]]["name"] == "worker" for e in tools))
+        error = next(e for e in events if e["kind"] == "error")
+        self.assertEqual(error["data"]["frames"][-1]["file"], "entry.py")
+        self.assertIn("exit 0", self.cli("runs"))
+
+    def test_redaction_and_import(self):
+        _, events = self.script(
+            """
+from alibi_forensics import tool
+@tool
+def fetch(api_key):
+    return {"nested":{"password":"never-log"},"result":42}
+assert fetch("never-log")["result"]==42
+""",
+            "--capture",
+        )
+        self.assertNotIn("never-log", json.dumps(events))
+        self.assertIn("redacted", json.dumps(events))
+        self.assertEqual(events[-2]["data"]["value"]["result"], 42)
+        self.cli("import", "trace.json")
+        self.cli("export", "2", "-o", "copy.json")
+        copy = json.loads((self.root / "copy.json").read_text())
+        self.assertEqual(copy["run"]["source"], "import")
+        original = json.loads((self.root / "trace.json").read_text())["run"]
+        self.assertEqual(copy["run"]["started"], original["started"])
+        self.assertEqual(copy["run"]["ended"], original["ended"])
+        self.assertEqual([e["kind"] for e in copy["events"]], [e["kind"] for e in events])
+        self.cli("export", "2", "-o", "copy.json", code=1)
+
+    def test_failure_and_return_code(self):
+        self.script("raise SystemExit(7)", code=7)
+        self.assertIn("Exit 7", self.cli("investigate", "last"))
+
+    def test_module_entry_and_checkout_assets(self):
+        (self.root / "workflow.py").write_text(
+            """
+import sys
+from alibi_forensics import agent
+from alibi_forensics.server import ASSETS, DEMO, UI_ROOT, DEMO_ROOT
+
+@agent
+def check_assets():
+    for folder, files in [(UI_ROOT, ASSETS), (DEMO_ROOT, DEMO)]:
+        for name in files:
+            assert (folder / name).is_file(), name
+
+assert sys.argv[1:] == ["--order", "123"]
+check_assets()
+""",
+            encoding="utf-8",
+        )
+        output = self.cli("run", "--no-ui", "--", "python", "-m", "workflow", "--order", "123")
+        self.assertIn("2 calls", output)
+
+    def test_ci_detects_recovered_errors(self):
+        output, _ = self.script(
+            """
+from alibi_forensics import tool
+@tool
+def fetch():
+    raise TimeoutError()
+try:
+    fetch()
+except TimeoutError:
+    pass
+""",
+            "--fail-on-error",
+            code=1,
+        )
+        self.assertIn("Exit 0", output)
+        self.assertIn("TimeoutError", self.cli("investigate"))
+
+    def test_init_preserves_local_settings(self):
+        path = self.root / "alibi.toml"
+        path.write_text("integrations = []")
+        self.cli("init")
+        self.assertEqual(path.read_text(), "integrations = []")
+        self.assertEqual((self.root / ".alibi" / ".gitignore").read_text().strip(), "*")
+
+    def test_bad_import_leaves_no_partial_run(self):
+        (self.root / "broken.json").write_text(
+            json.dumps(
+                {
+                    "format": "alibi-python/1",
+                    "run": {"name": "broken", "code": 0, "capture": 0, "started": 1, "ended": 2},
+                    "events": [
+                        {"at": 0, "span": "a", "kind": "start", "data": {}},
+                        {"at": 1, "span": "a", "kind": "error", "data": {"frames": ["invalid"]}},
+                    ],
+                }
+            )
+        )
+        self.cli("import", "broken.json", code=1)
+        self.cli("runs", code=1)

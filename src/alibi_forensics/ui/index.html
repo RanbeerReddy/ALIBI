@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ALIBI · Python traces</title>
+  <link rel="icon" href="/demo/mark.svg">
+  <link rel="stylesheet" href="/demo/style.css">
+  <link rel="stylesheet" href="/live.css">
+  <script type="module" src="/live.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand"><img src="/demo/mark.svg" width="34" alt="">ALIBI</div>
+    <button id="history" data-icon="history">Run history</button>
+    <span id="project"></span><span class="spacer"></span>
+    <span class="engine"><i class="dot"></i>Local recorder</span>
+    <a href="/demo/" target="_blank" rel="noopener">Blood demo ↗</a>
+  </header>
+  <main id="recording" hidden>
+    <div class="run-heading">
+      <div class="identity">
+        <div class="title"><h1 id="name"></h1><span class="badge" id="status"></span></div>
+        <div id="metadata"></div>
+      </div>
+      <div class="row">
+        <button class="outline" id="latest" data-icon="pulse">Follow latest</button>
+        <button class="outline" id="export" data-icon="download">Export</button>
+      </div>
+    </div>
+    <div id="stats" class="panel"></div>
+    <div class="layout">
+      <section id="trace" class="panel" aria-label="Call timeline">
+        <div class="tabs">
+          <button id="tree" data-icon="graph">Call tree</button>
+          <button id="log" data-icon="log">Events</button>
+          <span class="spacer"></span>
+          <button id="focus" title="Fit timeline to recorded work, excluding startup" aria-label="Fit to calls" data-icon="fit"></button>
+          <input type="search" id="filter" aria-label="Filter calls" placeholder="Filter calls…">
+        </div>
+        <div id="list"></div>
+        <div id="transport">
+          <div class="transport">
+            <button id="start" data-icon="restart" class="icon" title="Start (Home)" aria-label="Start"></button>
+            <button id="prev" data-icon="prev" class="icon" title="Previous (←)" aria-label="Previous"></button>
+            <button id="play" class="primary"></button>
+            <button id="next" data-icon="next" class="icon" title="Next (→)" aria-label="Next"></button>
+            <div class="readout"><strong id="now"></strong><span>/</span><span id="total"></span></div>
+            <span class="spacer"></span>
+            <button id="fault" data-icon="alert" title="Jump to first failure">First failure</button>
+            <select id="speed" aria-label="Playback speed">
+              <option value=".1">0.1×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option>
+            </select>
+          </div>
+          <div class="scrub"><input id="seek" type="range" min="0" value="0" aria-label="Rewind or advance"></div>
+        </div>
+      </section>
+      <aside class="panel">
+        <div class="tabs">
+          <button id="analysis" data-icon="search">Investigation</button>
+          <button id="details" data-icon="map">Call details</button>
+        </div>
+        <div id="inspector"></div>
+      </aside>
+    </div>
+  </main>
+  <section id="empty" class="panel" hidden>
+    <img src="/demo/mark.svg" alt="" width="54">
+    <h1>Record your first run</h1>
+    <p>Run a Python script from this project. Its calls will appear here as they happen.</p>
+    <pre>alibi run -- python main.py</pre>
+    <p>Try the included inventory agents with <code>alibi example</code>.</p>
+  </section>
+  <dialog id="modal" aria-label="Run history">
+    <div class="dialog-heading"><h2>Run history</h2><button class="icon" id="close" data-icon="cross" aria-label="Close"></button></div>
+    <div id="history-list"></div>
+  </dialog>
+  <div id="toast" hidden role="status"></div>
+</body>
+</html>

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101115">
+  <title>ALIBI · Agent investigations</title>
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand"><img src="mark.svg" width="34" height="34" alt="">ALIBI</div>
+    <nav aria-label="Workspace">
+      <button id="workspace" class="active" data-icon="map">Workspace</button>
+      <button id="history" data-icon="history">Run history</button>
+    </nav>
+    <span class="spacer"></span>
+    <span class="engine"><i class="dot"></i>Blood engine</span>
+    <button id="keys" class="icon" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts" data-icon="keys"></button>
+    <button id="new" class="primary" data-icon="plus">New run</button>
+  </header>
+  <main>
+    <div class="run-heading">
+      <div>
+        <div class="title"><h1>Refund workflow</h1><span id="status" class="badge" role="status">Loading</span></div>
+        <div id="metadata"></div>
+      </div>
+      <div class="row">
+        <button id="export" class="outline" data-icon="download">Export</button>
+        <button class="outline" id="fork" data-icon="fork">Fork run</button>
+      </div>
+    </div>
+    <div class="desk">
+      <section class="graph panel" aria-label="Execution graph">
+        <div class="graph-heading">
+          <h2><span data-icon="graph"></span>Execution graph</h2>
+          <div class="zoom">
+            <button class="icon" id="minus" data-icon="minus" title="Zoom out" aria-label="Zoom out"></button>
+            <output id="zoom">100%</output>
+            <button class="icon" id="plus" data-icon="plus" title="Zoom in" aria-label="Zoom in"></button>
+            <button class="icon" id="fit" data-icon="fit" title="Reset view" aria-label="Reset view"></button>
+          </div>
+        </div>
+        <div id="viewport">
+          <div id="scene">
+            <svg id="wires" aria-hidden="true"></svg>
+            <div id="nodes"></div>
+          </div>
+        </div>
+        <div id="graph-foot"></div>
+      </section>
+      <section class="timeline panel" aria-label="Replay timeline">
+        <div class="transport">
+          <button class="icon" id="start" title="Jump to start (Home)" aria-label="Jump to start" data-icon="restart"></button>
+          <button class="icon" id="prev" title="Previous event (←)" aria-label="Previous event" data-icon="prev"></button>
+          <button id="play" class="primary"></button>
+          <button class="icon" id="next" title="Next event (→)" aria-label="Next event" data-icon="next"></button>
+          <div class="readout"><strong id="now"></strong> / <span id="duration"></span></div>
+          <div class="spacer"></div>
+          <button id="incident" title="Jump to incident" data-icon="pin">Incident</button>
+          <label class="speed">
+            <select id="speed" aria-label="Playback speed">
+              <option value="0.25">0.25×</option><option value="0.5">0.5×</option>
+              <option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option>
+            </select><span data-icon="down"></span>
+          </label>
+        </div>
+        <div class="lanes">
+          <div id="actors"></div>
+          <div id="tracks">
+            <div id="ruler" role="slider" tabindex="0" aria-valuemin="0" aria-label="Playback position"></div>
+            <div id="spans"></div>
+            <div id="needle"></div>
+          </div>
+        </div>
+      </section>
+      <aside class="panel" aria-label="Run inspector">
+        <div class="tabs">
+          <button id="investigate" data-icon="search">Investigation</button>
+          <button id="events" data-icon="log">Event log <span id="count"></span></button>
+        </div>
+        <div id="inspector"></div>
+      </aside>
+    </div>
+  </main>
+  <dialog id="modal" aria-labelledby="dialog-title">
+    <div class="dialog-heading">
+      <h2 id="dialog-title"></h2>
+      <button class="icon" id="close" aria-label="Close" data-icon="cross"></button>
+    </div>
+    <div id="dialog-body"></div>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>

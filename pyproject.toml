@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "alibi-forensics"
+version = "0.2.0"
+description = "Watch Python agents run, rewind tool calls and inspect failures in a local dashboard."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "ALIBI contributors" }]
+keywords = ["agents", "debugging", "langgraph", "observability", "tracing", "llm"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Software Development :: Debuggers",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/RanbeerReddy/ALIBI"
+Documentation = "https://github.com/RanbeerReddy/ALIBI#readme"
+Issues = "https://github.com/RanbeerReddy/ALIBI/issues"
+Changelog = "https://github.com/RanbeerReddy/ALIBI/releases"
+
+[project.scripts]
+alibi = "alibi_forensics.cli:main"
+
+[tool.setuptools]
+packages = ["alibi_forensics", "alibi_forensics.demo", "alibi_forensics.ui"]
+
+[tool.setuptools.package-dir]
+alibi_forensics = "src/alibi_forensics"
+"alibi_forensics.demo" = "web"
+
+[tool.setuptools.package-data]
+"alibi_forensics.ui" = ["*.js", "*.html", "*.css"]
+"alibi_forensics.demo" = ["*.js", "*.html", "*.css", "*.svg", "*.wasm"]
+
+[tool.ruff]
+line-length = 100

@@ -1,0 +1,140 @@
+namespace alibi
+
+// Only these three boundaries can lose an acknowledgement in this model.
+// The browser supplies one fault per run, or zero for the healthy path.
+priv const CALL: u32 = 1
+priv const QUEUE: u32 = 2
+priv const WORKER: u32 = 3
+
+priv const PER_APPROVAL: u32 = 1
+priv const PER_CALL: u32 = 2
+priv const CHECK_STATUS: u32 = 3
+
+// Each committed event is the entire state needed for the next turn.
+// wait_ms is the virtual delay before another actor can act. Zero is terminal.
+@derive(std.Json)
+priv struct Event {
+    actor: str
+    action: str
+    at: u64 = 0
+    parent: u64 = 0
+    wait_ms: u64
+    call: u32 = 0
+    job: u32 = 0
+    receipt: u32 = 0
+}
+
+@derive(Copy)
+priv struct Policy { fault: u32, guard: u32, reconcile: bool }
+
+priv fn initial() -> Event {
+    Event { actor: "control", action: "received", wait_ms: 1240 }
+}
+
+priv fn commit(mut e: Event, actor: str, action: str, delay: u64) {
+    e.at += e.wait_ms
+    e.parent += 1
+    e.actor = actor.clone()
+    e.action = action.clone()
+    e.wait_ms = delay
+}
+
+priv fn dispatch(mut e: Event) {
+    e.call += 1
+    commit(mut e, "control", "dispatched", 1020)
+}
+
+priv fn post(mut e: Event, p: Policy) {
+    // The first approval always has call 1. A second call can bypass a call key.
+    if e.receipt > 0 && (p.guard == PER_APPROVAL || (p.guard == PER_CALL && e.call == 1)) {
+        commit(mut e, "ledger", "blocked", 920)
+    } else {
+        e.receipt += 1
+        let delay = if e.receipt == 1 && p.fault != 0 { 1780u64 } else { 920u64 }
+        commit(mut e, "ledger", "posted", delay)
+    }
+}
+
+priv fn next(mut e: Event, p: Policy) {
+    let worker = if e.job == 1 { "alpha" } else { "beta" }
+    match e.action {
+        "received" => commit(mut e, "control", "approved", 1080)
+        "approved" => dispatch(mut e)
+        "dispatched" | "lease_expired" => {
+            e.job += 1
+            let owner = if e.job == 1 { "alpha" } else { "beta" }
+            commit(mut e, owner, "claimed", 1280)
+        }
+        "claimed" => commit(mut e, worker, "submitted", 1140)
+        "submitted" | "resubmitted" => post(mut e, p)
+        "posted" if e.receipt == 1 && p.fault == CALL =>
+            commit(mut e, "control", "call_timeout", 1080)
+        "posted" if e.receipt == 1 && p.fault == QUEUE =>
+            commit(mut e, "control", "lease_expired", 1020)
+        "posted" if e.receipt == 1 && p.fault == WORKER =>
+            commit(mut e, worker, "commit_timeout", 960)
+        "call_timeout" => {
+            if p.reconcile || p.guard == CHECK_STATUS {
+                commit(mut e, "control", "confirmed", 920)
+            } else {
+                dispatch(mut e)
+            }
+        }
+        "commit_timeout" => {
+            if p.guard == CHECK_STATUS {
+                commit(mut e, worker, "confirmed", 920)
+            } else {
+                commit(mut e, worker, "resubmitted", 1140)
+            }
+        }
+        "posted" | "blocked" | "confirmed" => commit(mut e, "ledger", "audit", 1160)
+        "audit" => {
+            let result = if e.receipt > 1 { "duplicate" } else { "balanced" }
+            commit(mut e, "ledger", result, 0)
+        }
+        _ => e.wait_ms = 0
+    }
+}
+
+priv fn simulate(fault: u32, guard: u32, reconcile: bool) -> Event {
+    let e = initial()
+    while e.wait_ms > 0 { next(mut e, Policy { fault, guard, reconcile }) }
+    e
+}
+
+// The last posted record is compared to the initial call, job and receipt.
+priv fn signature(e: Event) -> u32 {
+    let call = if e.call > 1 { 1u32 } else { 0u32 }
+    let job = if e.job > 1 { 2u32 } else { 0u32 }
+    call + job + 4
+}
+
+@export("explain")
+pub fn explain(visible: u32, different: u32) -> u32 {
+    let matches = 0u32
+    for fault in 1u32..=3u32 {
+        let candidate = simulate(fault, 0, false)
+        if (signature(candidate) & visible) == (different & visible) {
+            matches |= 1u32 << (fault - 1)
+        }
+    }
+    matches
+}
+
+// Input and output are separate buffers. The host can keep multiple sessions
+// and inspect alternative histories without modifying the active cursor.
+@export("advance")
+pub fn advance(fault: u32, guard: u32, reconcile: u32, input: [u8], mut output: [u8]) -> u32 {
+    if fault > 3 || guard > 3 || reconcile > 1 { return 0 }
+    let e = initial()
+    if input.len() > 0 {
+        let s = std.text.from_utf8_slice(input) ?? return 0
+        e = std.json.decode<Event>(s) ?? return 0
+        if e.wait_ms == 0 || e.parent > 20 || e.at > 30000 || e.wait_ms > 2000 ||
+            e.call > 2 || e.job > 2 || e.receipt > 2 { return 0 }
+        next(mut e, Policy { fault, guard, reconcile: reconcile == 1 })
+    }
+    let json = std.json.encode(e)
+    if output.len() < json.len() { return 0 }
+    std.slice.copy_from(mut output, std.bytes.of_str(json)).to_u32()
+}

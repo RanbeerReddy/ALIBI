@@ -1,0 +1,41 @@
+namespace alibi
+
+test "the audit catches all three boundary failures" {
+    for fault in 0u32..=3u32 {
+        let e = initial()
+        while e.wait_ms > 0 {
+            let due = e.at + e.wait_ms
+            next(mut e, Policy { fault, guard: 0, reconcile: false })
+            assert e.at == due
+            assert e.parent < 14
+        }
+        assert e.receipt == if fault == 0 { 1u32 } else { 2u32 }
+    }
+}
+
+test "a request key prevents duplicates across every boundary" {
+    for fault in 0u32..=3u32 {
+        assert simulate(fault, PER_APPROVAL, false).receipt == 1
+    }
+}
+
+test "a call key cannot recognize a new call and lookup cannot stop broker redelivery" {
+    assert simulate(CALL, PER_CALL, false).receipt == 2
+    assert simulate(QUEUE, PER_CALL, false).receipt == 1
+    assert simulate(WORKER, PER_CALL, false).receipt == 1
+    assert simulate(CALL, CHECK_STATUS, false).receipt == 1
+    assert simulate(QUEUE, CHECK_STATUS, false).receipt == 2
+    assert simulate(WORKER, CHECK_STATUS, false).receipt == 1
+    assert simulate(CALL, 0, true).receipt == 1
+}
+
+test "receipt IDs alone do not identify the cause" {
+    assert explain(0, 0) == 7
+    assert explain(4, 4) == 7
+    assert explain(1, 6) == 6
+    assert explain(2, 6) == 3
+    assert explain(3, 6) == 2
+    assert explain(3, 7) == 1
+    assert explain(3, 4) == 4
+    assert explain(3, 1) == 0
+}

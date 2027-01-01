@@ -1,0 +1,4 @@
+include CONTRIBUTING.md
+include examples/*.py
+include tests/*.py
+include web/*.js web/*.css web/*.html web/*.svg web/*.wasm

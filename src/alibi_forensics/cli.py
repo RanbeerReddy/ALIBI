@@ -1,0 +1,216 @@
+"""Project terminal commands."""
+
+import argparse
+import json
+import os
+import re
+import sqlite3
+import subprocess
+import sys
+import webbrowser
+from contextlib import closing
+from importlib.util import find_spec
+from pathlib import Path
+
+from . import server, store
+
+
+def parser():
+    cli = argparse.ArgumentParser(
+        prog="alibi", description="Record and investigate Python agent runs locally."
+    )
+    cli.add_argument("--version", action="version", version="%(prog)s 0.2.0")
+    sub = cli.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("init", help="Create project settings and local storage")
+    sub.add_parser("doctor", help="Check optional framework support in this environment")
+    run = sub.add_parser("run", help="Record a script, module or command")
+    run.add_argument(
+        "--capture", action="store_true", help="Include bounded inputs, outputs and error messages"
+    )
+    run.add_argument("--name", help="Label for this run")
+    run.add_argument("--no-ui", action="store_true", help="Record without a local server")
+    run.add_argument(
+        "--fail-on-error",
+        action="store_true",
+        help="Return 1 if a recorded call failed but the command succeeded",
+    )
+    run.add_argument("--open", action="store_true", help="Open the live view in a browser")
+    run.add_argument(
+        "--no-auto", action="store_true", help="Disable automatic framework integrations"
+    )
+    run.add_argument("command", nargs=argparse.REMAINDER, metavar="-- python script.py")
+    ui = sub.add_parser("ui", help="Open this project's local dashboard")
+    ui.add_argument("--foreground", action="store_true")
+    ui.add_argument("--no-open", action="store_true")
+    sub.add_parser("stop", help="Stop this project's dashboard")
+    sub.add_parser("demo", help="Open the bundled Blood refund simulator")
+    sub.add_parser("example", help="Run the included offline Python agents")
+    sub.add_parser("runs", help="List recent runs")
+    for cmd, help_text in [
+        ("replay", "Open a recorded timeline"),
+        ("investigate", "Find the first observed failure"),
+        ("export", "Write a portable JSON trace"),
+    ]:
+        p = sub.add_parser(cmd, help=help_text)
+        p.add_argument("run", nargs="?", default="last")
+        if cmd == "export":
+            p.add_argument("-o", "--output", type=Path)
+    sub.add_parser("import", help="Load an exported Python trace").add_argument("file", type=Path)
+    return cli
+
+
+def launch(root, args):
+    command = args.command
+    if command[:1] == ["--"]:
+        command = command[1:]
+    if not command:
+        raise ValueError("Provide a command, e.g. alibi run -- python app.py")
+    if command[0].endswith(".py"):
+        command = [sys.executable, *command]
+    cfg = store.settings(root)
+    name = Path(command[0]).name
+    if re.fullmatch(r"python(?:3(?:\.\d+)?)?(?:\.exe)?", name, re.I):
+        target = command[1:]
+        if not target or (target[0].startswith("-") and (target[0] != "-m" or len(target) < 2)):
+            raise ValueError("Use a Python file or python -m package.")
+        name = Path(target[1] if target[0] == "-m" else target[0]).name
+        # Use the environment that installed the CLI for a bare python command.
+        python = sys.executable if command[0] == Path(command[0]).name else command[0]
+        command = [python, "-m", "alibi_forensics.runner", *target]
+    capture = args.capture or cfg["capture"]
+    url = None if args.no_ui else server.ensure(root)
+    with closing(store.connect(root)) as db:
+        run, started = store.start(db, args.name or name, capture)
+        env = os.environ | {
+            "ALIBI_ROOT": str(root),
+            "ALIBI_RUN": str(run),
+            "ALIBI_STARTED": str(started),
+            "ALIBI_CAPTURE": str(int(capture)),
+            "ALIBI_INTEGRATIONS": "" if args.no_auto else " ".join(cfg["integrations"]),
+        }
+        print(
+            f"ALIBI   Run #{run}   {'payload capture enabled' if capture else 'metadata only'}",
+            flush=True,
+        )
+        if url:
+            print(f"Watch   {url}/#run/{run}", flush=True)
+            if args.open:
+                webbrowser.open(f"{url}/#run/{run}")
+        code = 127
+        try:
+            code = subprocess.run(command, env=env).returncode
+        except KeyboardInterrupt:
+            code = 130
+        finally:
+            store.finish(db, run, code)
+        errors = summary(db, run)
+        if args.fail_on_error and not code and errors:
+            print("ALIBI failed the run check because a recorded call raised an exception.")
+            return 1
+        return code if code >= 0 else 128 - code
+
+
+def summary(db, run):
+    code, calls, errors, first = store.diagnose(db, run)
+    status = "Running" if code is None else f"Exit {code}"
+    print(f"{status}   {calls} calls   {errors} error events")
+    if first:
+        info = json.loads(first["data"])
+        print(
+            f"First failure at {first['at'] / 1e6:.3f}s   {first['name'] or '?'}   {info.get('error', 'Error')}"
+        )
+        if frames := info.get("frames"):
+            frame = frames[-1]
+            print(f"  {frame['file']}:{frame['line']} in {frame['function']}")
+    elif calls <= 1:
+        print(
+            "No agent calls observed. Use @agent or @tool from alibi_forensics, or check alibi doctor."
+        )
+    print(f"Replay  alibi replay {run}")
+    return errors
+
+
+def dispatch(args):
+    cmd = args.cmd
+    root = Path.cwd() if cmd == "init" else store.project()
+    if cmd == "doctor":
+        print(f"Python   {sys.executable}\nProject  {root}")
+        for dependency in ("openai", "anthropic", "langchain_core", "langgraph"):
+            print(
+                f"  {dependency:20} {'installed' if find_spec(dependency) else 'optional, missing'}"
+            )
+        print("Enabled integrations:", ", ".join(store.settings(root)["integrations"]) or "none")
+        return
+    if cmd == "stop":
+        print("Stopped." if server.dashboard(root, stop=True) else "No running dashboard.")
+        return
+    store.initialize(root, config=cmd == "init")
+    if cmd == "init":
+        print(
+            f"Ready   {root}\nConfig  alibi.toml\nData    .alibi/traces.db\nNext    alibi run -- python app.py"
+        )
+        return
+    if cmd == "example":
+        args = parser().parse_args(
+            [
+                "run",
+                "--name",
+                "Inventory check",
+                "--no-auto",
+                "--",
+                str(Path(__file__).with_name("example.py")),
+            ]
+        )
+        return launch(root, args)
+    if cmd == "run":
+        return launch(root, args)
+    if cmd in {"ui", "demo"}:
+        if cmd == "ui" and args.foreground:
+            if url := server.dashboard(root):
+                print(url)
+            else:
+                server.serve(root)
+            return
+        url = server.ensure(root) + ("/demo/" if cmd == "demo" else "/")
+        print(url)
+        if cmd == "demo" or not args.no_open:
+            webbrowser.open(url)
+        return
+    with closing(store.connect(root)) as db:
+        if cmd == "import":
+            print(f"Imported run #{store.import_trace(db, args.file)}")
+            return
+        runs = store.recent(db)
+        if not runs:
+            raise ValueError("No traces yet. Try alibi example.")
+        if cmd == "runs":
+            for r in runs:
+                code = r["code"]
+                state = "running" if code is None else f"exit {code}"
+                print(f"#{r['id']:<5} {state:12} {r['name']}")
+            return
+        run = runs[0]["id"] if args.run == "last" else int(args.run)
+        if cmd == "investigate":
+            summary(db, run)
+            return
+        data = store.read(db, run)
+        if cmd == "export":
+            if data["run"]["code"] is None:
+                raise ValueError("Wait until the run ends before exporting.")
+            path = args.output or Path(f"alibi-{run}.json")
+            with path.open("x", encoding="utf-8") as f:
+                json.dump({"format": "alibi-python/1", **data}, f, indent=2)
+            print(f"Saved {path}. Review before sharing.")
+        elif cmd == "replay":
+            url = f"{server.ensure(root)}/#run/{run}"
+            print(url)
+            webbrowser.open(url)
+
+
+def main():
+    try:
+        sys.exit(dispatch(parser().parse_args()))
+    except (OSError, ValueError, KeyError, RuntimeError, sqlite3.Error) as exc:
+        sys.exit(f"ALIBI: {exc}")
+    except KeyboardInterrupt:
+        sys.exit(130)
