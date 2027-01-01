@@ -16,13 +16,13 @@ This is a recorded [LangGraph run](https://github.com/RanbeerReddy/ALIBI/blob/ma
 
 ## Quickstart
 
-Activate the same virtual environment you use for your agents. Install the current GitHub version while the first PyPI release is pending.
+Activate the same virtual environment you use for your agents. Install the current GitHub version with Git and pip.
 
 ```bash
 python -m pip install "git+https://github.com/RanbeerReddy/ALIBI.git"
 ```
 
-The PyPI distribution name is `alibi-forensics`. Once the first release is live, the install command is `python -m pip install alibi-forensics`.
+For a Git-free install, download the [source ZIP](https://github.com/RanbeerReddy/ALIBI/archive/refs/heads/main.zip) and run `python -m pip install ALIBI-main.zip` in the download folder. The PyPI command will be `python -m pip install alibi-forensics` once the first release is published.
 
 ```bash
 alibi init

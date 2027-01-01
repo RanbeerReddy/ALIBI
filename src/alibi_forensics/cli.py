@@ -69,7 +69,7 @@ def launch(root, args):
         command = [sys.executable, *command]
     cfg = store.settings(root)
     name = Path(command[0]).name
-    if re.fullmatch(r"python(?:3(?:\.\d+)?)?(?:\.exe)?", name, re.I):
+    if re.fullmatch(r"python(?:3(?:\.\d+)?)?(?:\.exe)?", name, re.IGNORECASE):
         target = command[1:]
         if not target or (target[0].startswith("-") and (target[0] != "-m" or len(target) < 2)):
             raise ValueError("Use a Python file or python -m package.")
@@ -98,7 +98,7 @@ def launch(root, args):
                 webbrowser.open(f"{url}/#run/{run}")
         code = 127
         try:
-            code = subprocess.run(command, env=env).returncode
+            code = subprocess.run(command, env=env, check=False).returncode
         except KeyboardInterrupt:
             code = 130
         finally:

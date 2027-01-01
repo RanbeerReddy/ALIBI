@@ -18,7 +18,7 @@ Edit `src/alibi_forensics` for the Python recorder, CLI and dashboard. Restart t
 ## Check a change
 
 ```bash
-python -m pip install ruff "langgraph>=1,<2" "openai>=2" httpx
+python -m pip install "ruff==0.17.8" "langgraph>=1,<2" "openai>=2" httpx
 ruff check src tests examples
 python -m unittest discover -s tests -v
 node --check src/alibi_forensics/ui/live.js

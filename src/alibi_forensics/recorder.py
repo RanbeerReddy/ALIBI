@@ -22,7 +22,7 @@ _lock = threading.Lock()
 _writer = None
 _secret = re.compile(
     r"password|passwd|api[_-]?key|secret|bearer|authorization|cookie|credential|token|private[_-]?key",
-    re.I,
+    re.IGNORECASE,
 )
 _value = re.compile(
     r"(?i)\b(?:bearer\s+\S+|sk-[\w-]{8,}|(?:password|secret|token|api[_-]?key)[\x22']?\s*[=:]\s*[\x22']?[^\s,;&]+)"
@@ -101,7 +101,7 @@ class Writer:
                         raw,
                     ),
                 )
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - user data can raise while being serialized
             # A tracing failure must never turn a successful tool call into a retry.
             if not self.warned:
                 print(f"ALIBI dropped an event ({type(exc).__name__})", file=sys.stderr)

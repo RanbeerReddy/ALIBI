@@ -34,6 +34,7 @@ class Examples(unittest.TestCase):
                 ],
                 cwd=project,
                 env=env,
+                check=False,
                 capture_output=True,
                 text=True,
                 timeout=120,

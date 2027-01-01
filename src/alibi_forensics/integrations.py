@@ -53,8 +53,8 @@ def _patch(client, name, asynchronous):
         # Metadata extraction must not affect the SDK response, including streams.
         try:
             _record_result(call, result)
-        except Exception:
-            pass
+        except Exception as exc:  # noqa: BLE001 - third-party response accessors can raise anything
+            print(f"ALIBI skipped response metadata ({type(exc).__name__})", file=sys.stderr)
         return result
 
     if asynchronous:
@@ -114,7 +114,9 @@ def _langchain():
         on_chain_end = on_tool_end = on_llm_end = on_retriever_end = done
         on_chain_error = on_tool_error = on_llm_error = on_retriever_error = failed
 
-    register_configure_hook(ContextVar("alibi_handler", default=Handler()), True)
+    # The stateless handler is shared so newly created threads get callbacks too.
+    handler = Handler()
+    register_configure_hook(ContextVar("alibi_handler", default=handler), True)
 
 
 class _OnImport:
@@ -144,7 +146,7 @@ class _OnImport:
                             _patch(
                                 getattr(sdk, prefix + cls), f"{fullname}.{cls}.create", bool(prefix)
                             )
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - an optional adapter must not break imports
                 print(
                     f"ALIBI could not fully instrument {fullname}: {type(exc).__name__}",
                     file=sys.stderr,

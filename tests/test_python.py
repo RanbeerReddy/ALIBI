@@ -22,6 +22,7 @@ class Project(unittest.TestCase):
             [sys.executable, "-m", "alibi_forensics", *args],
             cwd=self.root,
             env=env,
+            check=False,
             text=True,
             capture_output=True,
             timeout=30,

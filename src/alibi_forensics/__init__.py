@@ -2,4 +2,4 @@
 
 from .recorder import agent, event, model, span, tool
 
-__all__ = ["agent", "tool", "model", "span", "event"]
+__all__ = ["agent", "event", "model", "span", "tool"]
