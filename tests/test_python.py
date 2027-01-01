@@ -83,6 +83,19 @@ except BrokenError:
         self.assertEqual(failure["frames"][-1]["function"], "fetch")
         self.assertEqual(failure["message"], "[message unavailable]")
 
+    def test_redacts_connection_strings_and_tokens_in_text(self):
+        _, events = self.script(
+            """
+from alibi_forensics import event
+event("test", message="postgresql://reader:example-pass@db.local/test ghp_abcdefghijklmno")
+""",
+            "--capture",
+        )
+        raw = json.dumps(events)
+        self.assertIn("db.local/test", raw)
+        self.assertNotIn("example-pass", raw)
+        self.assertNotIn("abcdefghijklmno", raw)
+
     def test_metadata_export_preserves_original(self):
         self.script(
             """

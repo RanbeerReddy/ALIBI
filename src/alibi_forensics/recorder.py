@@ -25,7 +25,9 @@ _secret = re.compile(
     re.IGNORECASE,
 )
 _value = re.compile(
-    r"(?i)\b(?:bearer\s+\S+|sk-[\w-]{8,}|(?:password|secret|token|api[_-]?key)[\x22']?\s*[=:]\s*[\x22']?[^\s,;&]+)"
+    r"(?i)\b(?:bearer\s+\S+|sk-[\w-]{8,}|(?:gh[pousr]_|github_pat_|pypi-)[\w-]{12,}"
+    r"|[a-z][\w+.-]*://[^\s/@]+@"
+    r"|(?:password|secret|token|api[_-]?key)[\x22']?\s*[=:]\s*[\x22']?[^\s,;&]+)"
 )
 _REDACTED = "[redacted]"
 
