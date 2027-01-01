@@ -131,6 +131,11 @@ def launch(root, args):
         return code if code >= 0 else 128 - code
 
 
+def display_text(value):
+    """Prevent control sequences in trace data from changing terminal output."""
+    return "".join(c if c.isprintable() else " " for c in str(value))
+
+
 def summary(db, run, *, as_json=False):
     code, calls, errors, first = store.diagnose(db, run)
     info = json.loads(first["data"]) if first else {}
@@ -159,11 +164,14 @@ def summary(db, run, *, as_json=False):
     print(f"{status}   {calls} calls   {errors} error events")
     if first:
         print(
-            f"First failure at {first['at'] / 1e6:.3f}s   {first['name'] or '?'}   {info.get('error', 'Error')}"
+            f"First failure at {first['at'] / 1e6:.3f}s   {display_text(first['name'] or '?')}   "
+            f"{display_text(info.get('error', 'Error'))}"
         )
         if frames := info.get("frames"):
             frame = frames[-1]
-            print(f"  {frame['file']}:{frame['line']} in {frame['function']}")
+            print(
+                f"  {display_text(frame['file'])}:{frame['line']} in {display_text(frame['function'])}"
+            )
     elif calls <= 1:
         print(
             "No agent calls observed. Use @agent or @tool from alibi_forensics, or check alibi doctor."
@@ -243,7 +251,7 @@ def dispatch(args):
             for r in runs:
                 code = r["code"]
                 state = "running" if code is None else f"exit {code}"
-                print(f"#{r['id']:<5} {state:12} {r['name']}")
+                print(f"#{r['id']:<5} {state:12} {display_text(r['name'])}")
             return
         if args.run == "last":
             runs = store.recent(db, limit=1)

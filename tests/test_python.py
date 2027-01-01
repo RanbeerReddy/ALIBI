@@ -50,6 +50,12 @@ class Project(unittest.TestCase):
         self.assertIn("payloads enabled", output)
         self.assertFalse((self.root / ".alibi").exists())
 
+    def test_terminal_labels_cannot_inject_lines_or_escapes(self):
+        self.script("pass", "--name", "one\nextra\x1b[2J")
+        output = self.cli("runs")
+        self.assertEqual(len(output.splitlines()), 1)
+        self.assertNotIn("\x1b", output)
+
     def test_metadata_export_preserves_original(self):
         self.script(
             """
