@@ -140,9 +140,13 @@ By default the CLI returns the program's exit code. With `--fail-on-error` a suc
 | Command | What it does |
 | --- | --- |
 | `alibi runs` | List the latest 100 runs and exit codes |
+| `alibi runs --errors --limit 5` | Find the last five runs with nonzero exits or recorded exceptions, including recovered failures |
 | `alibi investigate last` | Print the first observed error and its last recorded frame |
+| `alibi investigate last --json` | Return the exit code, counts and first failure as JSON for a script |
 | `alibi replay 2` | Open a saved run by ID |
+| `alibi replay 2 --no-open` | Print the URL for this recording |
 | `alibi export last -o incident.json` | Write a completed trace to a new file |
+| `alibi export last --metadata-only -o review.json` | Make a copy without captured values or exception messages |
 | `alibi import incident.json` | Import a separate copy of a Python trace, up to 32 MB |
 | `alibi ui --no-open` | Print the project dashboard URL |
 | `alibi stop` | Stop the local server and keep recordings |
@@ -161,6 +165,7 @@ integrations = ["openai", "anthropic", "langchain"]
 - **Default metadata** includes labels, timings, exception types, file basenames, line numbers, function names, model names and reported usage. Keep sensitive data out of labels and filenames.
 - **`--capture`** adds bounded input and output previews, event details and exception messages. Common credentials are masked on a best-effort basis. Free text can contain secrets. Review exports before sharing.
 - **`--no-auto`** disables framework hooks for one run. You can also remove integrations from `alibi.toml`.
+- **`--no-capture`** overrides `capture = true` for a single run. For example, `alibi run --no-capture -- python main.py` records metadata only. Labels and frame names remain in metadata exports.
 - **Local access** uses a loopback HTTP server. Other processes on the machine can read the traces. Use a trusted computer and keep sensitive recordings out of synced folders.
 
 ## Contributing
