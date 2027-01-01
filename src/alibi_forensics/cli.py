@@ -47,7 +47,9 @@ def parser():
     ui.add_argument("--no-open", action="store_true")
     sub.add_parser("stop", help="Stop this project's dashboard")
     sub.add_parser("demo", help="Open the bundled Blood refund simulator")
-    sub.add_parser("example", help="Run the included offline Python agents")
+    example = sub.add_parser("example", help="Run the included offline Python agents")
+    example.add_argument("--no-ui", action="store_true", help="Run entirely in the terminal")
+    example.add_argument("--healthy", action="store_true", help="Let both inventory checks succeed")
     sub.add_parser("runs", help="List recent runs")
     for cmd, help_text in [
         ("replay", "Open a recorded timeline"),
@@ -164,8 +166,10 @@ def dispatch(args):
                 "--name",
                 "Inventory check",
                 "--no-auto",
+                *(["--no-ui"] if args.no_ui else []),
                 "--",
                 str(Path(__file__).with_name("example.py")),
+                *(["--fixed"] if args.healthy else []),
             ]
         )
         return launch(root, args)

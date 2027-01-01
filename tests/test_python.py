@@ -50,6 +50,12 @@ class Project(unittest.TestCase):
         self.assertIn("payloads enabled", output)
         self.assertFalse((self.root / ".alibi").exists())
 
+    def test_healthy_example_is_headless(self):
+        output = self.cli("example", "--healthy", "--no-ui")
+        self.assertIn("Ready to ship", output)
+        self.assertIn("0 error events", output)
+        self.assertFalse((self.root / ".alibi" / "server.json").exists())
+
     def test_no_capture_overrides_project(self):
         (self.root / "alibi.toml").write_text("capture = true", encoding="utf-8")
         output, events = self.script(
